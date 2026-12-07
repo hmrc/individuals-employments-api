@@ -20,7 +20,7 @@ import play.api.mvc.RequestHeader
 
 import java.time.{LocalDate, LocalTime}
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
-import uk.gov.hmrc.individualsemploymentsapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
+import uk.gov.hmrc.individualsemploymentsapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformConnector}
 import uk.gov.hmrc.individualsemploymentsapi.domain
 import uk.gov.hmrc.individualsemploymentsapi.domain.NinoMatch
 import uk.gov.hmrc.individualsemploymentsapi.domain.ip.{Individual, IpEmployment}
@@ -78,7 +78,7 @@ class SandboxEmploymentsService extends EmploymentsService {
 @Singleton
 class LiveEmploymentsService @Inject() (
   individualsMatchingApiConnector: IndividualsMatchingApiConnector,
-  integrationPlatformRouter: IntegrationPlatformRouter,
+  integrationPlatformConnector: IntegrationPlatformConnector,
   @Named("retryDelay") retryDelay: Int,
   cacheService: CacheService
 )(implicit ec: ExecutionContext)
@@ -100,7 +100,7 @@ class LiveEmploymentsService @Inject() (
         .get(
           s"$matchId-${interval.getStart}-${interval.getEnd}",
           withRetry {
-            integrationPlatformRouter.fetchEmployments(ninoMatch.nino, interval)
+            integrationPlatformConnector.fetchEmployments(ninoMatch.nino, interval)
           }
         )
         .map { employments =>

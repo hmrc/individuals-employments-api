@@ -26,7 +26,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import uk.gov.hmrc.domain.Nino
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
-import uk.gov.hmrc.individualsemploymentsapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
+import uk.gov.hmrc.individualsemploymentsapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformConnector}
 import uk.gov.hmrc.individualsemploymentsapi.domain
 import uk.gov.hmrc.individualsemploymentsapi.domain.PayFrequencyCode.{DesPayFrequency, M1}
 import uk.gov.hmrc.individualsemploymentsapi.domain.ip.{IpAddress, IpEmployment, IpPayment}
@@ -46,7 +46,7 @@ class EmploymentsServiceSpec extends SpecBase with Intervals with MockitoSugar w
 
   trait Fixture {
     val individualsMatchingApiConnector: IndividualsMatchingApiConnector = mock[IndividualsMatchingApiConnector]
-    val ipConnector: IntegrationPlatformRouter = mock[IntegrationPlatformRouter]
+    val ipConnector: IntegrationPlatformConnector = mock[IntegrationPlatformConnector]
     // can't mock function with by-value argument
     private val stubCache = new CacheService(null, null)(using null) {
       override def get[T: Format](cacheId: String, functionToCache: => Future[T]): Future[T] =

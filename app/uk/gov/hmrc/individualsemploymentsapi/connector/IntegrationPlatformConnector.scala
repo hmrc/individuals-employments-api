@@ -22,6 +22,7 @@ import uk.gov.hmrc.domain.Nino
 import uk.gov.hmrc.http.*
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
+import uk.gov.hmrc.individualsemploymentsapi.config.AppConfig
 import uk.gov.hmrc.individualsemploymentsapi.domain.ip.{IpEmployment, IpEmployments}
 import uk.gov.hmrc.individualsemploymentsapi.util.Interval
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
@@ -33,15 +34,12 @@ import java.util.{Base64, UUID}
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
-trait IntegrationPlatformConnector(http: HttpClientV2) {
+@Singleton
+class IntegrationPlatformConnector @Inject() (http: HttpClientV2, appConfig: AppConfig, sc: ServicesConfig) {
 
   val logger: Logger = Logger(getClass)
 
-  def setHeaders(): Seq[(String, String)]
-
-  def serviceUrl: String
-
-  def extractCorrelationId: RequestHeader => Seq[(String, String)]
+  implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
 
   def fetchEmployments(nino: Nino, interval: Interval)(implicit
     hc: HeaderCarrier,
@@ -49,13 +47,19 @@ trait IntegrationPlatformConnector(http: HttpClientV2) {
     ec: ExecutionContext
   ): Future[Seq[IpEmployment]] = {
 
+    val serviceUrl: String = if (appConfig.useHipApi) serviceHipUrl else serviceDesUrl
+    val setHeaders = if (appConfig.useHipApi) setHipHeaders else setDesHeaders
+    val correlationId: Seq[(String, String)] =
+      if (appConfig.useHipApi) extractDesCorrelationId(request)
+      else extractHipCorrelationId(request)
+
     val fromDate = interval.getStart.toLocalDate
     val toDate = interval.getEnd.toLocalDate
     val employmentsUrl = s"$serviceUrl/individuals/nino/$nino/employments/income?from=$fromDate&to=$toDate"
 
     http
       .get(url"$employmentsUrl")
-      .transform(_.addHttpHeaders((setHeaders() ++ extractCorrelationId(request))*))
+      .transform(_.addHttpHeaders((setHeaders ++ correlationId)*))
       .execute[IpEmployments]
       .map(_.employments)
       .recoverWith {
@@ -65,11 +69,8 @@ trait IntegrationPlatformConnector(http: HttpClientV2) {
           Future.failed(new TooManyRequestException(msg))
       }
   }
-}
 
-@Singleton
-class HipConnector @Inject() (sc: ServicesConfig, http: HttpClientV2) extends IntegrationPlatformConnector(http) {
-  override def setHeaders(): Seq[(String, String)] = Seq(
+  def setHipHeaders: Seq[(String, String)] = Seq(
     "Authorization" ->
       s"""Basic ${Base64.getEncoder.encodeToString(
           s"${sc.getConfString("hip.clientId", "empty")}:${sc.getConfString("hip.clientSecret", "empty")}"
@@ -79,9 +80,9 @@ class HipConnector @Inject() (sc: ServicesConfig, http: HttpClientV2) extends In
     "X-Transmitting-System" -> "HIP"
   )
 
-  override def serviceUrl: String = sc.baseUrl("hip")
+  private[connector] val serviceHipUrl: String = sc.baseUrl("hip")
 
-  override def extractCorrelationId: RequestHeader => Seq[(String, String)] =
+  def extractHipCorrelationId: RequestHeader => Seq[(String, String)] = {
     val h1 = "correlationId"
     val h2 = "X-Correlation-ID"
     val getHeader = (req: RequestHeader) =>
@@ -91,24 +92,20 @@ class HipConnector @Inject() (sc: ServicesConfig, http: HttpClientV2) extends In
       getHeader(req)
         .map(h => req.headers.get(h))
         .fold(Seq(h1 -> UUID.randomUUID().toString))(id => Seq(h1 -> id.get))
-}
+  }
 
-@Singleton
-class DesConnector @Inject() (servicesConfig: ServicesConfig, http: HttpClientV2)
-    extends IntegrationPlatformConnector(http) {
+  private[connector] val desBearerToken = sc.getString("microservice.services.des.authorization-token")
+  private[connector] val desEnvironment = sc.getString("microservice.services.des.environment")
 
-  private val desBearerToken = servicesConfig.getString("microservice.services.des.authorization-token")
-  private val desEnvironment = servicesConfig.getString("microservice.services.des.environment")
-
-  def setHeaders() = Seq(
+  def setDesHeaders = Seq(
     HeaderNames.authorisation -> s"Bearer $desBearerToken",
     "Environment"             -> desEnvironment,
     "Source"                  -> "MDTP"
   )
 
-  override def serviceUrl: String = servicesConfig.baseUrl("des")
+  private[connector] val serviceDesUrl: String = sc.baseUrl("des")
 
-  override def extractCorrelationId: RequestHeader => Seq[(String, String)] =
+  def extractDesCorrelationId: RequestHeader => Seq[(String, String)] =
     val h = "X-Correlation-ID"
     req =>
       req.headers
