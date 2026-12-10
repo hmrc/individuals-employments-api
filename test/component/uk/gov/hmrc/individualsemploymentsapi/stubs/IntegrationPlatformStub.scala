@@ -23,7 +23,7 @@ import play.api.test.Helpers._
 import uk.gov.hmrc.individualsemploymentsapi.domain.ip.IpEmployments
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
 
-object DesStub extends MockHost(22003) {
+object IntegrationPlatformStub extends MockHost(22003) {
 
   def searchEmploymentIncomeForPeriodReturns(
     nino: String,

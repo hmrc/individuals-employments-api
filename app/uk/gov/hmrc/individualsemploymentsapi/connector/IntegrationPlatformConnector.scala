@@ -39,8 +39,6 @@ class IntegrationPlatformConnector @Inject() (http: HttpClientV2, appConfig: App
 
   val logger: Logger = Logger(getClass)
 
-  implicit val ec: ExecutionContext = scala.concurrent.ExecutionContext.global
-
   def fetchEmployments(nino: Nino, interval: Interval)(implicit
     hc: HeaderCarrier,
     request: RequestHeader,
@@ -50,8 +48,8 @@ class IntegrationPlatformConnector @Inject() (http: HttpClientV2, appConfig: App
     val serviceUrl: String = if (appConfig.useHipApi) serviceHipUrl else serviceDesUrl
     val setHeaders = if (appConfig.useHipApi) setHipHeaders else setDesHeaders
     val correlationId: Seq[(String, String)] =
-      if (appConfig.useHipApi) extractDesCorrelationId(request)
-      else extractHipCorrelationId(request)
+      if (appConfig.useHipApi) extractHipCorrelationId(request)
+      else extractDesCorrelationId(request)
 
     val fromDate = interval.getStart.toLocalDate
     val toDate = interval.getEnd.toLocalDate
@@ -85,13 +83,10 @@ class IntegrationPlatformConnector @Inject() (http: HttpClientV2, appConfig: App
   def extractHipCorrelationId: RequestHeader => Seq[(String, String)] = {
     val h1 = "correlationId"
     val h2 = "X-Correlation-ID"
-    val getHeader = (req: RequestHeader) =>
-      req.headers.toMap.keys.find(h => h == h1) orElse
-        req.headers.toMap.keys.find(h => h == h2)
+    val getHeader = (req: RequestHeader) => req.headers.get(h1) orElse req.headers.get(h2)
     req =>
       getHeader(req)
-        .map(h => req.headers.get(h))
-        .fold(Seq(h1 -> UUID.randomUUID().toString))(id => Seq(h1 -> id.get))
+        .fold(Seq(h1 -> UUID.randomUUID().toString))(corrId => Seq(h1 -> corrId))
   }
 
   private[connector] val desBearerToken = sc.getString("microservice.services.des.authorization-token")
@@ -110,6 +105,6 @@ class IntegrationPlatformConnector @Inject() (http: HttpClientV2, appConfig: App
     req =>
       req.headers
         .get(h)
-        .fold(Seq.empty)(id => Seq(h -> id))
+        .fold(Seq.empty)(corrId => Seq(h -> corrId))
 
 }
