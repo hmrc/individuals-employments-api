@@ -16,11 +16,11 @@
 
 package component.uk.gov.hmrc.individualsemploymentsapi.controller.v1
 
-import component.uk.gov.hmrc.individualsemploymentsapi.stubs.{AuthStub, BaseSpec, DesStub, IndividualsMatchingApiStub}
+import component.uk.gov.hmrc.individualsemploymentsapi.stubs.{AuthStub, BaseSpec, IndividualsMatchingApiStub, IntegrationPlatformStub}
 import play.api.libs.json.Json
 import play.api.test.Helpers._
 import scalaj.http.Http
-import uk.gov.hmrc.individualsemploymentsapi.domain.des.{DesEmployment, DesEmployments}
+import uk.gov.hmrc.individualsemploymentsapi.domain.ip.{IpEmployment, IpEmployments}
 
 import java.util.UUID
 
@@ -191,11 +191,11 @@ class LiveEmploymentsControllerSpec extends BaseSpec {
       IndividualsMatchingApiStub.hasMatchingRecord(matchId, nino)
 
       And("DES will return employments for the NINO")
-      DesStub.searchEmploymentIncomeForPeriodReturns(
+      IntegrationPlatformStub.searchEmploymentIncomeForPeriodReturns(
         nino,
         fromDate,
         toDate,
-        DesEmployments(Seq(DesEmployment(Seq.empty, Some("employer name"))))
+        IpEmployments(Seq(IpEmployment(Seq.empty, Some("employer name"))))
       )
 
       When("the paye endpoint is invoked with a valid match id")
@@ -228,7 +228,7 @@ class LiveEmploymentsControllerSpec extends BaseSpec {
       IndividualsMatchingApiStub.hasMatchingRecord(matchId, nino)
 
       And("DES will return an error due to rate limiting")
-      DesStub.enforceRateLimit(nino, fromDate, toDate)
+      IntegrationPlatformStub.enforceRateLimit(nino, fromDate, toDate)
 
       When("the PAYE endpoint is invoked with a valid match ID")
       val response = invokeEndpoint(s"$serviceUrl/paye?matchId=$matchId&fromDate=$fromDate&toDate=$toDate")
