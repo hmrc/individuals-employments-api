@@ -17,8 +17,8 @@
 package unit.uk.gov.hmrc.individualsemploymentsapi.connector
 
 import izumi.reflect.Tag
-import org.mockito.ArgumentMatchers.{any, any as URL}
-import org.mockito.Mockito.{when, *}
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.*
 import org.scalatest.matchers.must.Matchers.*
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.{Application, Configuration}
@@ -34,7 +34,6 @@ import uk.gov.hmrc.individualsemploymentsapi.config.AppConfig
 import uk.gov.hmrc.individualsemploymentsapi.connector.IntegrationPlatformConnector
 import uk.gov.hmrc.individualsemploymentsapi.domain.PayFrequencyCode
 import uk.gov.hmrc.individualsemploymentsapi.domain.ip.{IpAddress, IpEmployment, IpEmployments, IpPayment}
-import uk.gov.hmrc.individualsemploymentsapi.util.Interval
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 import unit.uk.gov.hmrc.individualsemploymentsapi.util.{ConnectorSupport, UnitSpec, WireMockMethods}
 import utils.Intervals
@@ -42,7 +41,7 @@ import utils.Intervals
 import java.net.URL
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.time.{Instant, LocalDate, LocalDateTime}
+import java.time.{Instant, LocalDate}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 
@@ -166,13 +165,15 @@ class IntegrationPlatformConnectorSpec extends UnitSpec with ConnectorSupport wi
       val mockHttpClient = mock[HttpClientV2]
       val subject = createSubject("feature-flags.hip.api-6077" -> "false", mockHttpClient)
       val nino = Nino("JA868142A")
-      val interval = Interval(LocalDateTime.now().minusDays(1), LocalDateTime.now())
-      val expectedDesUrl = "http://localhost:9141/individuals/nino/" +
-        "JA868142A/employments/income?from=2026-12-06&to=2026-12-07"
+      val fromDate = "2026-01-01"
+      val toDate = "2026-03-01"
+      val interval = toInterval(fromDate, toDate)
+      val expectedDesUrl = "http://localhost:8443/individuals/nino/" +
+        "JA868142A/employments/income?from=2026-01-01&to=2026-03-01"
 
-      org.mockito.Mockito.when(mockHttpClient.get(any[URL])(any[HeaderCarrier])).thenReturn(stubRequestBuilder)
+      org.mockito.Mockito.when(mockHttpClient.get(any[URL])(using any[HeaderCarrier])).thenReturn(stubRequestBuilder)
 
-      val result = await(subject.fetchEmployments(nino, interval))
+      await(subject.fetchEmployments(nino, interval))
 
       verify(mockHttpClient, times(1)).get(new URL(expectedDesUrl))
     }
@@ -181,13 +182,15 @@ class IntegrationPlatformConnectorSpec extends UnitSpec with ConnectorSupport wi
       val mockHttpClient = mock[HttpClientV2]
       val subject = createSubject("feature-flags.hip.api-6077" -> "true", mockHttpClient)
       val nino = Nino("JA868142A")
-      val interval = Interval(LocalDateTime.now().minusDays(1), LocalDateTime.now())
+      val fromDate = "2025-03-02"
+      val toDate = "2025-10-17"
+      val interval = toInterval(fromDate, toDate)
       val expectedHipUrl = "http://localhost:9140/individuals/nino/" +
-        "JA868142A/employments/income?from=2026-12-06&to=2026-12-07"
+        "JA868142A/employments/income?from=2025-03-02&to=2025-10-17"
 
-      org.mockito.Mockito.when(mockHttpClient.get(any[URL])(any[HeaderCarrier])).thenReturn(stubRequestBuilder)
+      org.mockito.Mockito.when(mockHttpClient.get(any[URL])(using any[HeaderCarrier])).thenReturn(stubRequestBuilder)
 
-      val result = await(subject.fetchEmployments(nino, interval))
+      await(subject.fetchEmployments(nino, interval))
 
       verify(mockHttpClient, times(1)).get(new URL(expectedHipUrl))
     }

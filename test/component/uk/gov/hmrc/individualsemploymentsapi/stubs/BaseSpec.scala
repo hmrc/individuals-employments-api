@@ -40,7 +40,7 @@ trait BaseSpec
       "auditing.traceRequests"                                 -> false,
       "microservice.services.auth.port"                        -> AuthStub.port,
       "microservice.services.individuals-matching-api.port"    -> IndividualsMatchingApiStub.port,
-      "microservice.services.des.port"                         -> DesStub.port,
+      "microservice.services.des.port"                         -> IntegrationPlatformStub.port,
       "microservice.services.integration-framework.port"       -> IfStub.port,
       "microservice.services.cacheable.short-lived-cache.port" -> Save4LaterStub.port,
       "run.mode"                                               -> "It"
@@ -49,7 +49,7 @@ trait BaseSpec
 
   val timeout: FiniteDuration = Duration(5, TimeUnit.SECONDS)
   val serviceUrl: String = s"http://localhost:$port"
-  val mocks: Seq[MockHost] = Seq(AuthStub, IndividualsMatchingApiStub, DesStub, IfStub, Save4LaterStub)
+  val mocks: Seq[MockHost] = Seq(AuthStub, IndividualsMatchingApiStub, IntegrationPlatformStub, IfStub, Save4LaterStub)
   val authToken = "Bearer AUTH_TOKEN"
   val acceptHeaderVP1: (String, String) = ACCEPT -> "application/vnd.hmrc.P1.0+json"
   val acceptHeaderVP2: (String, String) = ACCEPT -> "application/vnd.hmrc.2.0+json"
