@@ -185,7 +185,7 @@ class IntegrationPlatformConnectorSpec extends UnitSpec with ConnectorSupport wi
       val fromDate = "2025-03-02"
       val toDate = "2025-10-17"
       val interval = toInterval(fromDate, toDate)
-      val expectedHipUrl = "http://localhost:9140/individuals/nino/" +
+      val expectedHipUrl = "http://localhost:8443/individuals/nino/" +
         "JA868142A/employments/income?from=2025-03-02&to=2025-10-17"
 
       org.mockito.Mockito.when(mockHttpClient.get(any[URL])(using any[HeaderCarrier])).thenReturn(stubRequestBuilder)
